@@ -10,7 +10,12 @@ const __dirname = path.dirname(__filename);
 
 config();
 
-const client = new Client({ intents: [GatewayIntentBits.Guilds] });
+// Add message-related intents so the bot can read message content and react
+const client = new Client({ intents: [
+  GatewayIntentBits.Guilds,
+  GatewayIntentBits.GuildMessages,
+  GatewayIntentBits.MessageContent,
+] });
 
 // Prepare a collection for command modules
 client.commands = new Collection();
@@ -39,6 +44,39 @@ client.on(Events.InteractionCreate, async interaction => {
     } else {
       await interaction.reply({ content: 'There was an error executing this command!', ephemeral: true });
     }
+  }
+});
+
+// Message listener: reply with one of the three phrases if the message is exactly "fl4me",
+// otherwise reply with "get out". Note: this will respond to every non-bot message in guilds
+// (literal behavior per request). If you'd like it limited to DMs or mentions, tell me and
+// I can narrow the trigger.
+client.on(Events.MessageCreate, async message => {
+  try {
+    if (message.author?.bot) return;
+    const content = (message.content || '').trim();
+    if (!content) return;
+
+    // only respond in the configured channel
+    const allowedChannel = process.env.YO_CHANNEL_ID; // set this in your .env
+    if (allowedChannel && message.channel.id !== allowedChannel) return;
+
+    if (content.toLowerCase() === 'fl4me') {
+      const yoCommand = client.commands.get('yo');
+      // prefer the message-specific handler if present
+      if (yoCommand && typeof yoCommand.messageExecute === 'function') {
+        await yoCommand.messageExecute(message);
+      } else {
+        // fallback: simple inline reply if yo command didn't export messageExecute
+        const words = ['yo', "what's good", 'ma goat'];
+        const choice = words[Math.floor(Math.random() * words.length)];
+        await message.reply(choice);
+      }
+    } else {
+      await message.reply('get out');
+    }
+  } catch (err) {
+    console.error('Error in message handler:', err);
   }
 });
 

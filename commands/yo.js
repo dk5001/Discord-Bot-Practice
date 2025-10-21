@@ -10,3 +10,10 @@ export default {
     await interaction.reply(choice);
   }
 };
+
+// add this named export so index.js can reuse the same logic for messages
+export async function messageExecute(message) {
+  const words = ['yo', "what's good", 'ma goat'];
+  const choice = words[Math.floor(Math.random() * words.length)];
+  await message.reply(choice);
+}
